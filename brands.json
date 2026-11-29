@@ -1,0 +1,28 @@
+{
+  "klasis": {
+    "id": "klasis",
+    "name": "Klasis",
+    "appId": "ao.klasis.desktop",
+    "artifactPrefix": "klasis-desktop",
+    "description": "App desktop do Klasis ERP: liga os PCs da escola ao servidor local.",
+    "homepage": "",
+    "iconSource": "../klasis-erp-web-client/public/icons/android-chrome-512x512.png",
+    "colors": {
+      "accent": "#0a6bc6",
+      "accentDark": "#5aa2ec"
+    }
+  },
+  "mensalgest": {
+    "id": "mensalgest",
+    "name": "Mensalgest",
+    "appId": "ao.mensalgest.desktop",
+    "artifactPrefix": "mensalgest-desktop",
+    "description": "App desktop do Mensalgest: liga os PCs da escola ao servidor local.",
+    "homepage": "",
+    "iconSource": "../klasis-erp-web-client/public/mensalpey-icons/android-chrome-512x512.png",
+    "colors": {
+      "accent": "#c80000",
+      "accentDark": "#ff6b6b"
+    }
+  }
+}

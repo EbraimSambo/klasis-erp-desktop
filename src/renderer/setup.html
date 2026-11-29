@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="pt">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:"
+    />
+    <title>Servidor</title>
+    <link rel="stylesheet" href="setup.css" />
+    <!-- Cores da marca, gerado no build (scripts/brand.mjs). -->
+    <link rel="stylesheet" href="brand.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <img src="logo.png" alt="" width="56" height="56" />
+        <h1 id="brand-name"></h1>
+        <p id="lead" class="lead">Ligar este computador ao servidor da escola</p>
+      </header>
+
+      <div id="status" class="status" role="status" hidden></div>
+
+      <!-- Utilizador comum: só a mensagem e "Tentar de novo". -->
+      <section id="user-view" class="user-view" hidden>
+        <div id="spinner" class="spinner" aria-hidden="true" hidden></div>
+        <button id="user-retry" type="button" class="primary">Tentar de novo</button>
+      </section>
+
+      <!-- Técnico: primeira execução ou atalho. -->
+      <div id="tech-view" hidden>
+
+      <section id="retry-section" hidden>
+        <p>Servidor: <strong id="current-server"></strong></p>
+        <p id="machine-server-line" class="hint" hidden>
+          Definido na instalação: <strong id="machine-server"></strong>
+        </p>
+        <button id="retry" type="button" class="primary">Tentar de novo</button>
+      </section>
+
+      <section>
+        <div class="section-head">
+          <h2>Servidores na rede</h2>
+          <button id="discover" type="button" class="link">Procurar de novo</button>
+        </div>
+        <ul id="found" class="servers" aria-live="polite"></ul>
+        <p id="found-empty" class="hint" hidden>
+          Nenhum servidor encontrado. Confirme que o servidor está ligado e na mesma rede, ou
+          escreva o endereço abaixo.
+        </p>
+      </section>
+
+      <section>
+        <h2>Endereço do servidor</h2>
+        <form id="manual-form" class="row">
+          <input
+            id="manual-url"
+            type="text"
+            placeholder="ex.: servidor-escola ou 192.168.1.10"
+            autocomplete="off"
+            spellcheck="false"
+            required
+          />
+          <button type="submit" class="primary">Ligar</button>
+        </form>
+      </section>
+
+      <section id="recent-section" hidden>
+        <h2>Usados recentemente</h2>
+        <ul id="recent" class="servers"></ul>
+      </section>
+
+      <section>
+        <h2>Impressão</h2>
+        <label class="row" for="printer">
+          <span>Impressora para recibos e faturas</span>
+          <select id="printer"><option value="">Predefinida do Windows</option></select>
+        </label>
+      </section>
+
+      </div>
+
+      <footer id="version"></footer>
+    </main>
+    <script src="setup.js"></script>
+  </body>
+</html>
