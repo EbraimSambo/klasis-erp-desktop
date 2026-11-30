@@ -27,6 +27,10 @@
     ${IfNot} ${Errors}
       FileWrite $R3 '{ "serverUrl": "$R1" }$\r$\n'
       FileClose $R3
+      ; Num PC que também é servidor, %ProgramData%\Klasis só abre a
+      ; administradores: a app (sem administrador) tem de poder ler este ficheiro.
+      nsExec::Exec 'icacls "$R2\Klasis\desktop.json" /grant *S-1-5-32-545:R'
+      Pop $R4
       DetailPrint "Servidor da escola: $R1"
     ${Else}
       DetailPrint "Falha a gravar $R2\Klasis\desktop.json"
