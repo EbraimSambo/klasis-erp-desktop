@@ -205,6 +205,16 @@ describe('servidor neste computador', () => {
     assert.deepEqual(localServerCandidates(() => '{"webPort":80}', env, 'win32'), ['http://127.0.0.1']);
   });
 
+  it('lê publicPort do instalador atual (antes de webPort)', () => {
+    const read = () => '{ "publicPort": 5000, "apiPort": 5000, "dbPort": 5433 }';
+    assert.deepEqual(localServerCandidates(read, env, 'win32'), [
+      'http://127.0.0.1:5000',
+      'http://127.0.0.1',
+    ]);
+    const both = () => '{ "publicPort": 80, "webPort": 8080 }';
+    assert.deepEqual(localServerCandidates(both, env, 'win32'), ['http://127.0.0.1']);
+  });
+
   it('sem servidor instalado (ou ficheiro inválido) só experimenta a 80', () => {
     assert.deepEqual(localServerCandidates(noFile, env, 'win32'), ['http://127.0.0.1']);
     assert.deepEqual(localServerCandidates(() => 'lixo', env, 'win32'), ['http://127.0.0.1']);

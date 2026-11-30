@@ -1,7 +1,7 @@
 // Servidor Klasis instalado neste mesmo computador (escolas com um só PC).
 //
 // O instalador do servidor (klasis-web-server/installer) grava
-// %ProgramData%\Klasis\config\install.json com a porta da web. Usa-se sempre
+// %ProgramData%\Klasis\config\install.json com a porta pública (publicPort). Usa-se sempre
 // 127.0.0.1: funciona sem rede e sem depender do nome do computador.
 import path from 'node:path';
 import { checkServer, type ServerCheck } from './server-check';
@@ -31,8 +31,13 @@ export function localServerCandidates(
   const file = installInfoPath(env, platform);
   if (file) {
     try {
-      const info = JSON.parse(readFile(file).replace(/^\uFEFF/, '')) as { webPort?: unknown };
-      const port = Number(info.webPort);
+      const info = JSON.parse(readFile(file).replace(/^\uFEFF/, '')) as {
+        publicPort?: unknown;
+        webPort?: unknown;
+      };
+      // publicPort: porta exposta pelo instalador atual (web, ou API sem web).
+      // webPort: nome usado por vers\u00F5es anteriores do instalador.
+      const port = Number(info.publicPort ?? info.webPort);
       if (Number.isInteger(port) && port >= 1 && port <= 65535) candidates.push(urlForPort(port));
     } catch {
       // sem servidor instalado (ou ficheiro ilegível): só a porta 80
