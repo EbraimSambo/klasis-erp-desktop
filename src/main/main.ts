@@ -515,7 +515,8 @@ function buildMenu(printers: PrinterInfo[] = []): void {
       label: BRAND.name,
       submenu: [
         // Mudar de servidor: só o técnico, pelo atalho (ver TECHNICIAN_SHORTCUT).
-        { label: 'Recarregar', role: 'reload' },
+        // Sem cache: depois de atualizar o servidor, mostra logo a versão nova.
+        { label: 'Recarregar', role: 'forceReload' },
         { type: 'separator' },
         { label: 'Sair', role: 'quit' },
       ],
@@ -600,6 +601,12 @@ if (!app.requestSingleInstanceLock()) {
     session.defaultSession.setPermissionRequestHandler((_wc, permission, callback) =>
       callback(permission === 'clipboard-sanitized-write' || permission === 'fullscreen'),
     );
+    // A web vem do servidor da escola: depois de o atualizar, a app tem de
+    // mostrar a versão nova e não páginas guardadas em cache. Limpa só a cache
+    // HTTP (a sessão, os cookies e o armazenamento local ficam).
+    await session.defaultSession
+      .clearCache()
+      .catch((error: Error) => log(`Falha a limpar a cache: ${error.message}`));
     registerIpc();
     buildMenu();
     mainWindow = createWindow();
