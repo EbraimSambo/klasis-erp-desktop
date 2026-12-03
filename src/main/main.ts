@@ -331,6 +331,25 @@ function registerIpc(): void {
     });
   });
 
+  // Imprime um documento HTML (factura, talão) numa janela escondida. O print()
+  // de um iframe não abre o diálogo no Electron, por isso a web usa este canal.
+  ipcMain.handle(
+    'app:print-html',
+    async (
+      event,
+      html: string,
+      options: { silent?: boolean; printer?: string; receiptWidthMm?: number },
+    ) => {
+      if (!isFromServerPage(event) || !serverOrigin) throw new Error('Pedido recusado');
+      const deviceName = options?.printer || config.get().printer || undefined;
+      await printHtmlDocument(String(html ?? ''), serverOrigin, {
+        silent: Boolean(options?.silent),
+        deviceName,
+        receiptWidthMm: Number(options?.receiptWidthMm) || undefined,
+      });
+    },
+  );
+
   ipcMain.on('app:open-settings', (event) => {
     if (isFromServerPage(event)) void showSetup('settings');
   });
@@ -393,6 +412,56 @@ function registerIpc(): void {
   );
 }
 
+/**
+ * Carrega o HTML numa janela escondida (URLs relativas, ex. o logótipo em
+ * /uploads, resolvem-se no servidor) e imprime-a. Num talão, `receiptWidthMm`
+ * acerta a altura do papel ao conteúdo para a térmica não avançar uma A4.
+ */
+async function printHtmlDocument(
+  html: string,
+  baseOrigin: string,
+  options: { silent: boolean; deviceName?: string; receiptWidthMm?: number },
+): Promise<void> {
+  const printWindow = new BrowserWindow({
+    show: false,
+    parent: mainWindow ?? undefined,
+    width: options.receiptWidthMm ? 400 : 900,
+    height: 700,
+    webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false },
+  });
+  const contents = printWindow.webContents;
+  contents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  contents.on('will-navigate', (event) => event.preventDefault());
+  try {
+    await printWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`, {
+      baseURLForDataURL: `${baseOrigin}/`,
+    });
+    // Espera pelas imagens (logótipo) antes de imprimir.
+    await contents.executeJavaScript(
+      `Promise.all(Array.from(document.images).map((img) => img.complete ? null :
+        new Promise((r) => { img.onload = img.onerror = r; })))`,
+    );
+    if (options.receiptWidthMm) {
+      const width = options.receiptWidthMm;
+      await contents.executeJavaScript(`(() => {
+        const heightMm = Math.ceil(document.body.scrollHeight / (96 / 25.4)) + 4;
+        const style = document.createElement('style');
+        style.textContent = '@page { size: ${width}mm ' + heightMm + 'mm; margin: 0; }';
+        document.head.appendChild(style);
+      })()`);
+    }
+    await new Promise<void>((resolve, reject) => {
+      contents.print(
+        { silent: options.silent, printBackground: true, deviceName: options.deviceName },
+        (success, reason) =>
+          success || reason === 'cancelled' ? resolve() : reject(new Error(reason)),
+      );
+    });
+  } finally {
+    if (!printWindow.isDestroyed()) printWindow.destroy();
+  }
+}
+
 async function listPrinters() {
   if (!mainWindow) return [];
   const printers = await mainWindow.webContents.getPrintersAsync();
@@ -400,7 +469,47 @@ async function listPrinters() {
 }
 
 // ---------------------------------------------------------------- menu
-function buildMenu(): void {
+type PrinterInfo = { name: string; displayName: string };
+
+/** Lê as impressoras do Windows e refaz o menu (para o menu Impressora). */
+async function refreshMenu(): Promise<void> {
+  try {
+    buildMenu(await listPrinters());
+  } catch (error) {
+    log(`Falha a listar impressoras: ${(error as Error).message}`);
+  }
+}
+
+function printerMenu(printers: PrinterInfo[]): MenuItemConstructorOptions {
+  const current = config.get().printer ?? '';
+  const choose = (name: string) => {
+    config.update({ printer: name || undefined });
+    buildMenu(printers);
+  };
+  return {
+    label: 'Impressora',
+    submenu: [
+      {
+        label: 'Predefinida do Windows',
+        type: 'radio',
+        checked: !current,
+        click: () => choose(''),
+      },
+      ...printers.map(
+        (printer): MenuItemConstructorOptions => ({
+          label: printer.displayName,
+          type: 'radio',
+          checked: printer.name === current,
+          click: () => choose(printer.name),
+        }),
+      ),
+      { type: 'separator' },
+      { label: 'Atualizar lista de impressoras', click: () => void refreshMenu() },
+    ],
+  };
+}
+
+function buildMenu(printers: PrinterInfo[] = []): void {
   const template: MenuItemConstructorOptions[] = [
     {
       label: BRAND.name,
@@ -423,6 +532,7 @@ function buildMenu(): void {
         { label: 'Selecionar tudo', role: 'selectAll' },
       ],
     },
+    printerMenu(printers),
     {
       label: 'Ver',
       submenu: [
@@ -493,6 +603,7 @@ if (!app.requestSingleInstanceLock()) {
     registerIpc();
     buildMenu();
     mainWindow = createWindow();
+    void refreshMenu();
     mainWindow.on('closed', () => {
       mainWindow = null;
     });

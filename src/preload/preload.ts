@@ -17,6 +17,11 @@ contextBridge.exposeInMainWorld('klasisDesktop', {
   /** Imprime a página atual; `silent` usa a impressora configurada sem diálogo. */
   print: (options?: { silent?: boolean; printer?: string }) =>
     ipcRenderer.invoke('app:print', options ?? {}),
+  /** Imprime um documento HTML (factura, talão) sem passar por um iframe. */
+  printHtml: (
+    html: string,
+    options?: { silent?: boolean; printer?: string; receiptWidthMm?: number },
+  ) => ipcRenderer.invoke('app:print-html', String(html), options ?? {}),
   openServerSettings: () => ipcRenderer.send('app:open-settings'),
 });
 
